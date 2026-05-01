@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Library Management</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+        background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+        url("https://images.unsplash.com/photo-1524995997946-a1c2e315a42f");
+        background-size: cover;
+        background-position: center;
+        color: white;
+    }
+
+    .container {
+        padding: 30px;
+    }
+
+    h1 {
+        text-align: center;
+        color: #ffd700;
+    }
+
+    input {
+        padding: 8px;
+        margin: 5px;
+        border-radius: 5px;
+        border: none;
+    }
+
+    button {
+        padding: 8px 12px;
+        margin: 5px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        background-color: #ffd700;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background-color: orange;
+    }
+
+    table {
+        width: 100%;
+        margin-top: 20px;
+        border-collapse: collapse;
+        background: rgba(255,255,255,0.1);
+        backdrop-filter: blur(10px);
+    }
+
+    th, td {
+        padding: 10px;
+        border-bottom: 1px solid #ddd;
+        text-align: center;
+    }
+
+    th {
+        background-color: rgba(0,0,0,0.5);
+    }
+
+    .search-box {
+        text-align: center;
+        margin: 20px 0;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📚 Library Management System</h1>
+
+<!-- 🔍 Search -->
+<div class="search-box">
+    <input type="text" id="searchInput" placeholder="Search by title or author..." onkeyup="searchBooks()">
+</div>
+
+<!-- ➕ Add Book -->
+<div style="text-align:center;">
+    <input id="title" placeholder="Title">
+    <input id="author" placeholder="Author">
+    <input id="stock" type="number" placeholder="Stock">
+    <button onclick="addBook()">Add Book</button>
+</div>
+
+<!-- 📚 Table -->
+<table>
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Stock</th>
+            <th>Status</th>
+            <th>Issue Code</th>
+            <th>Return Code</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="bookTable"></tbody>
+</table>
+
+</div>
+
+<script>
+
+const API = "/api/books";
+let allBooks = [];
+
+// 📚 Load Books
+async function loadBooks() {
+    try {
+        const res = await fetch(API);
+        const data = await res.json();
+
+        allBooks = data;
+        displayBooks(allBooks);
+
+    } catch (err) {
+        console.error(err);
+        alert("Backend not running!");
+    }
+}
+
+// 📊 Display
+function displayBooks(books) {
+    const table = document.getElementById("bookTable");
+    table.innerHTML = "";
+
+    if (books.length === 0) {
+        table.innerHTML = "<tr><td colspan='7'>No books found</td></tr>";
+        return;
+    }
+
+    books.forEach(book => {
+        table.innerHTML += `
+        <tr>
+            <td>${book.title}</td>
+            <td>${book.author}</td>
+            <td>${book.stock}</td>
+            <td>${book.availability}</td>
+            <td>${book.issueCode || '-'}</td>
+            <td>${book.returnCode || '-'}</td>
+            <td>
+                <button onclick="issueBook('${book.id}')">Issue</button>
+                <button onclick="returnBook('${book.id}')">Return</button>
+                <button onclick="deleteBook('${book.id}')">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+// ➕ Add Book
+async function addBook() {
+    const title = document.getElementById("title").value;
+    const author = document.getElementById("author").value;
+    const stock = document.getElementById("stock").value;
+
+    await fetch(API + "/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, author, stock: parseInt(stock) })
+    });
+
+    loadBooks();
+}
+
+// ❌ Delete
+async function deleteBook(id) {
+    await fetch(API + "/delete/" + id, { method: "DELETE" });
+    loadBooks();
+}
+
+// 📖 Issue
+async function issueBook(id) {
+    await fetch(API + "/issue?id=" + id, { method: "POST" });
+    loadBooks();
+}
+
+// 🔄 Return
+async function returnBook(id) {
+    await fetch(API + "/return?id=" + id, { method: "POST" });
+    loadBooks();
+}
+
+// 🔍 Search
+function searchBooks() {
+    const keyword = document.getElementById("searchInput").value.toLowerCase();
+
+    const filtered = allBooks.filter(book =>
+        book.title.toLowerCase().includes(keyword) ||
+        book.author.toLowerCase().includes(keyword)
+    );
+
+    displayBooks(filtered);
+}
+
+// Start
+loadBooks();
+
+</script>
+
+</body>
+</html>
